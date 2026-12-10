@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Microsoft Windows 3.1 - BBS Terminal v1.0</title>
+    <style>
+        /* ================= 1993 WINDOWS 3.1 TEMASI ================= */
+        :root {
+            --bg-desktop: #008080;
+            --win-bg: #C0C0C0;
+            --title-bg: #000080;
+            --title-text: #FFFFFF;
+            --border-light: #FFFFFF;
+            --border-dark: #808080;
+            --border-black: #000000;
+            --crt-bg: #000000;
+            --crt-text: #00FF00;
+            --crt-user: #00FFFF;
+            --crt-sys: #FFFF00;
+            --input-bg: #FFFFFF;
+            --input-text: #000000;
+            --font-main: "Courier New", Courier, "Lucida Console", monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: var(--font-main);
+            transition: background-color 0.45s ease, color 0.35s ease, border-color 0.45s ease, box-shadow 0.45s ease, border-radius 0.45s ease;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-desktop);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        /* Üst Zaman Kontrol Çubuğu (Modernleştir Butonu Alanı) */
+        .time-warp-bar {
+            background-color: #1A1A1A;
+            color: #E0E0E0;
+            padding: 6px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #000;
+            font-size: 12px;
+            z-index: 50;
+        }
+
+        .era-badge {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+
+        .warp-btn {
+            background: linear-gradient(90deg, #00d2ff 0%, #3a7bd5 100%);
+            color: #FFFFFF;
+            border: 1px solid #00f2fe;
+            padding: 5px 14px;
+            font-weight: bold;
+            font-size: 12px;
+            cursor: pointer;
+            border-radius: 3px;
+            box-shadow: 0 0 10px rgba(0, 210, 255, 0.5);
+            letter-spacing: 0.5px;
+        }
+
+        .warp-btn:hover {
+            transform: scale(1.03);
+            box-shadow: 0 0 16px rgba(0, 242, 254, 0.85);
+        }
+
+        /* Windows 3.1 3D Kenarlıklar */
+        .win-outset {
+            background-color: var(--win-bg);
+            border-top: 2px solid var(--border-light);
+            border-left: 2px solid var(--border-light);
+            border-right: 2px solid var(--border-black);
+            border-bottom: 2px solid var(--border-black);
+            box-shadow: inset -1px -1px 0 var(--border-dark);
+        }
+
+        .win-inset {
+            background-color: var(--input-bg);
+            border-top: 2px solid var(--border-dark);
+            border-left: 2px solid var(--border-dark);
+            border-right: 2px solid var(--border-light);
+            border-bottom: 2px solid var(--border-light);
+            box-shadow: inset 1px 1px 0 var(--border-black);
+        }
+
+        .win-btn {
+            background-color: var(--win-bg);
+            border-top: 2px solid var(--border-light);
+            border-left: 2px solid var(--border-light);
+            border-right: 2px solid var(--border-black);
+            border-bottom: 2px solid var(--border-black);
+            box-shadow: inset -1px -1px 0 var(--border-dark);
+            padding: 4px 14px;
+            font-weight: bold;
+            font-size: 13px;
+            cursor: pointer;
+            color: #000000;
+        }
+
+        .win-btn:active {
+            border-top: 2px solid var(--border-black);
+            border-left: 2px solid var(--border-black);
+            border-right: 2px solid var(--border-light);
+            border-bottom: 2px solid var(--border-light);
+        }
+
+        /* Ana Pencere */
+        .main-window {
+            width: 92%;
+            max-width: 840px;
+            height: 78vh;
+            margin: 12px auto 0 auto;
+            display: flex;
+            flex-direction: column;
+            padding: 3px;
+        }
+
+        .title-bar {
+            background: var(--title-bg);
+            color: var(--title-text);
+            height: 26px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 4px;
+            font-weight: bold;
+            font-size: 13px;
+        }
+
+        .control-box {
+            width: 20px;
+            height: 20px;
+            background-color: var(--win-bg);
+            color: #000000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid #000;
+            font-size: 11px;
+            cursor: pointer;
+            box-shadow: inset 1px 1px 0 #FFF;
+        }
+
+        .window-controls {
+            display: flex;
+            gap: 2px;
+        }
+
+        .menu-bar {
+            display: flex;
+            gap: 15px;
+            padding: 4px 8px;
+            border-bottom: 1px solid var(--border-dark);
+            font-size: 13px;
+        }
+
+        .menu-item {
+            cursor: pointer;
+            padding: 1px 5px;
+        }
+
+        .menu-item:hover {
+            background-color: #000080;
+            color: #FFFFFF;
+        }
+
+        .menu-item span {
+            text-decoration: underline;
+        }
+
+        .modem-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px 10px;
+            font-size: 12px;
+            border-bottom: 1px solid var(--border-dark);
+        }
+
+        .led-group {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .led {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            background-color: #400000;
+            border: 1px solid #000;
+        }
+
+        .led.on {
+            background-color: #FF0000;
+            box-shadow: 0 0 6px #FF0000;
+        }
+
+        .led.green.on {
+            background-color: #00FF00;
+            box-shadow: 0 0 6px #00FF00;
+        }
+
+        .chat-container {
+            flex: 1;
+            margin: 6px;
+            padding: 12px;
+            background-color: var(--crt-bg);
+            color: var(--crt-text);
+            overflow-y: auto;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .message {
+            margin-bottom: 12px;
+            word-wrap: break-word;
+            white-space: pre-wrap;
+        }
+
+        .msg-system { color: var(--crt-sys); }
+        .msg-user { color: var(--crt-user); }
+        .msg-bot { color: var(--crt-text); }
+        .timestamp { color: #808080; font-size: 11px; }
+
+        .input-area {
+            display: flex;
+            gap: 8px;
+            padding: 6px;
+            align-items: center;
+        }
+
+        .prompt-label {
+            font-weight: bold;
+            font-size: 13px;
+            color: #000;
+        }
+
+        #message-input {
+            flex: 1;
+            height: 30px;
+            padding: 2px 8px;
+            font-size: 14px;
+            color: var(--input-text);
+            background-color: var(--input-bg);
+            outline: none;
+        }
+
+        .status-bar {
+            display: flex;
+            gap: 4px;
+            padding: 3px 6px;
+            font-size: 12px;
+            border-top: 1px solid var(--border-dark);
+        }
+
+        .status-cell {
+            padding: 2px 8px;
+            border-top: 1px solid var(--border-dark);
+            border-left: 1px solid var(--border-dark);
+            border-right: 1px solid var(--border-light);
+            border-bottom: 1px solid var(--border-light);
+        }
+
+        .desktop-icons {
+            display: flex;
+            gap: 20px;
+            padding: 8px 20px;
+        }
+
+        .icon-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 85px;
+            cursor: pointer;
+            text-align: center;
+        }
+
+        .icon-graphic {
+            width: 34px;
+            height: 34px;
+            background-color: var(--win-bg);
+            border: 2px solid #000;
+            box-shadow: inset 2px 2px 0 #FFF;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 14px;
+            margin-bottom: 4px;
+        }
+
+        .icon-label {
+            background-color: var(--win-bg);
+            color: #000;
+            font-size: 11px;
+            padding: 1px 4px;
+            border: 1px dotted #000;
+        }
+
+        .cursor-blink { animation: blink 1s step-end infinite; }
+        @keyframes blink { 50% { opacity: 0; } }
+
+        /* ================= 2040 FÜTÜRİSTİK KUANTUM TEMASI ================= */
+        body.era-2040 {
+            background: radial-gradient(circle at 20% 20%, #141e30 0%, #090d16 55%, #020308 100%);
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        body.era-2040 * {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        body.era-2040 .time-warp-bar {
+            background: rgba(10, 18, 35, 0.85);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(0, 242, 254, 0.3);
+        }
+
+        body.era-2040 .warp-btn {
+            background: linear-gradient(90deg, #ff8a00 0%, #e52e71 100%);
+            border: 1px solid #ff8a00;
+            box-shadow: 0 0 12px rgba(229, 46, 113, 0.6);
+        }
+
+        body.era-2040 .main-window {
+            background: rgba(16, 25, 45, 0.65);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(0, 242, 254, 0.35);
+            border-radius: 16px;
+            box-shadow: 0 0 40px rgba(0, 242, 254, 0.15), inset 0 0 20px rgba(124, 58, 237, 0.1);
+            padding: 0;
+            overflow: hidden;
+        }
+
+        body.era-2040 .title-bar {
+            background: linear-gradient(90deg, rgba(0, 242, 254, 0.18), rgba(124, 58, 237, 0.25));
+            border-bottom: 1px solid rgba(0, 242, 254, 0.25);
+            height: 38px;
+            padding: 0 14px;
+            color: #00f2fe;
+            letter-spacing: 1px;
+        }
+
+        body.era-2040 .control-box {
+            background: rgba(255, 255, 255, 0.1);
+            color: #00f2fe;
+            border: 1px solid rgba(0, 242, 254, 0.4);
+            border-radius: 50%;
+            box-shadow: none;
+        }
+
+        body.era-2040 .menu-bar {
+            background: rgba(8, 13, 25, 0.5);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            color: #a5b4fc;
+            padding: 6px 14px;
+        }
+
+        body.era-2040 .menu-item:hover {
+            background: rgba(0, 242, 254, 0.2);
+            color: #ffffff;
+            border-radius: 6px;
+        }
+
+        body.era-2040 .modem-bar {
+            background: rgba(0, 242, 254, 0.05);
+            border-bottom: 1px solid rgba(0, 242, 254, 0.15);
+            color: #7dd3fc;
+            padding: 8px 14px;
+        }
+
+        body.era-2040 .led {
+            border-radius: 50%;
+            border: none;
+            background-color: #1e293b;
+        }
+
+        body.era-2040 .led.green.on {
+            background-color: #00f2fe;
+            box-shadow: 0 0 10px #00f2fe;
+        }
+
+        body.era-2040 .led.on {
+            background-color: #c084fc;
+            box-shadow: 0 0 10px #c084fc;
+        }
+
+        body.era-2040 .chat-container {
+            background: rgba(5, 9, 18, 0.6);
+            border: 1px solid rgba(0, 242, 254, 0.15);
+            border-radius: 12px;
+            margin: 12px;
+            padding: 16px;
+            color: #e2e8f0;
+        }
+
+        body.era-2040 .msg-system { color: #a78bfa; }
+        body.era-2040 .msg-user { color: #38bdf8; }
+        body.era-2040 .msg-bot { color: #f8fafc; }
+
+        body.era-2040 .input-area {
+            padding: 8px 14px 12px 14px;
+        }
+
+        body.era-2040 .prompt-label {
+            color: #00f2fe;
+            text-shadow: 0 0 8px rgba(0, 242, 254, 0.6);
+        }
+
+        body.era-2040 #message-input {
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid rgba(0, 242, 254, 0.4);
+            border-radius: 20px;
+            color: #ffffff;
+            height: 38px;
+            padding: 4px 16px;
+            box-shadow: inset 0 0 10px rgba(0, 242, 254, 0.1);
+        }
+
+        body.era-2040 #message-input:focus {
+            border-color: #00f2fe;
+            box-shadow: 0 0 15px rgba(0, 242, 254, 0.35);
+        }
+
+        body.era-2040 .win-btn {
+            background: linear-gradient(135deg, #00f2fe 0%, #7c3aed 100%);
+            border: none;
+            border-radius: 20px;
+            color: #ffffff;
+            height: 38px;
+            padding: 0 22px;
+            box-shadow: 0 0 15px rgba(124, 58, 237, 0.5);
+        }
+
+        body.era-2040 .status-bar {
+            background: rgba(8, 13, 25, 0.7);
+            border-top: 1px solid rgba(0, 242, 254, 0.15);
+            color: #94a3b8;
+            padding: 6px 14px;
+        }
+
+        body.era-2040 .status-cell {
+            border: none;
+            background: rgba(255, 255, 255, 0.04);
+            border-radius: 6px;
+        }
+
+        /* 2040 Modunda Masaüstü İkonlarını Holo-Dock Görünümüne Çevir */
+        body.era-2040 .desktop-icons {
+            justify-content: center;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            width: fit-content;
+            margin: 0 auto 10px auto;
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 8px 24px;
+        }
+
+        body.era-2040 .icon-graphic {
+            background: rgba(0, 242, 254, 0.15);
+            border: 1px solid #00f2fe;
+            border-radius: 10px;
+            color: #00f2fe !important;
+            box-shadow: 0 0 10px rgba(0, 242, 254, 0.3);
+        }
+
+        body.era-2040 .icon-label {
+            background: transparent;
+            color: #cbd5e1;
+            border: none;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Üst Zaman Makinesi / Modernleştir Çubuğu -->
+    <div class="time-warp-bar">
+        <div class="era-badge">
+            <span id="era-indicator">🕰️ AKTİF ZAMAN DİLİMİ: 1993 (MS-DOS / WINDOWS 3.1)</span>
+        </div>
+        <button class="warp-btn" id="modernize-btn" onclick="toggleEra()">
+            🚀 MODERNLEŞTİR (2040 MODUNA GEÇ)
+        </button>
+    </div>
+
+    <!-- Ana Pencere -->
+    <div class="main-window win-outset" id="terminal-window">
+        <div class="title-bar">
+            <div class="control-box" onclick="clearChat()" title="Ekranı Temizle">▬</div>
+            <div id="window-title">Terminal - [BBS_SYSOP.TRM]</div>
+            <div class="window-controls">
+                <div class="control-box" onclick="toggleMinimize()" title="Küçült">▼</div>
+                <div class="control-box" title="Tam Ekran">▲</div>
+            </div>
+        </div>
+
+        <div class="menu-bar">
+            <div class="menu-item" onclick="clearChat()"><span>D</span>osya (Temizle)</div>
+            <div class="menu-item" onclick="copyLastReply()"><span>D</span>üzenle (Kopyala)</div>
+            <div class="menu-item" onclick="toggleSound()"><span>A</span>yarlar (Ses: <b id="sound-status">AÇIK</b>)</div>
+        </div>
+
+        <div class="modem-bar">
+            <div id="connection-label">BAĞLANTI: <b>COM2 @ 56,000 BPS (V.90)</b></div>
+            <div class="led-group">
+                <span id="led1-txt">PWR</span><span class="led green on"></span>
+                <span id="led2-txt">RD</span><span class="led" id="led-rd"></span>
+                <span id="led3-txt">SD</span><span class="led" id="led-sd"></span>
+                <span id="led4-txt">CD</span><span class="led green on"></span>
+            </div>
+        </div>
+
+        <div class="chat-container win-inset" id="chat-box">
+            <div class="message msg-system">ATDT 0212-555-1994
+CONNECT 56000/ARQ/V90/LAPM/V42BIS
+
+*** İSTANBUL YERALTI BBS SİSTEMİNE HOŞ GELDİNİZ ***
+Sistem Operatörü (SysOp) bağlantısı aktif. Komutunuzu girin...
+------------------------------------------------------------------</div>
+        </div>
+
+        <div class="input-area">
+            <span class="prompt-label" id="prompt-label">C:\BBS&gt;</span>
+            <input type="text" id="message-input" class="win-inset" placeholder="Mesajınızı yazıp ENTER tuşuna basın..." autocomplete="off" autofocus>
+            <button class="win-btn" id="send-btn" onclick="sendMessage()">Gönder</button>
+        </div>
+
+        <div class="status-bar">
+            <div class="status-cell" style="flex: 2;" id="status-text">Hazır. Hat temiz.</div>
+            <div class="status-cell" style="flex: 1;" id="protocol-text">ANSI / VT100</div>
+            <div class="status-cell" style="width: 95px; text-align: center;" id="clock">00:00:00</div>
+        </div>
+    </div>
+
+    <!-- Alt Masaüstü İkonları / Holo-Dock -->
+    <div class="desktop-icons">
+        <div class="icon-box" onclick="restoreWindow()">
+            <div class="icon-graphic" style="color: #000080;" id="icon1-gfx">MS</div>
+            <div class="icon-label" id="icon1-lbl">Program Yön.</div>
+        </div>
+        <div class="icon-box" onclick="restoreWindow()">
+            <div class="icon-graphic" style="background: #000; color: #0F0;" id="icon2-gfx">C:\</div>
+            <div class="icon-label" id="icon2-lbl">MS-DOS</div>
+        </div>
+        <div class="icon-box" onclick="toggleEra()">
+            <div class="icon-graphic" style="color: #800000;" id="icon3-gfx">⚡</div>
+            <div class="icon-label" id="icon3-lbl">Zaman Kapısı</div>
+        </div>
+    </div>
+
+    <script>
+        const chatBox = document.getElementById('chat-box');
+        const messageInput = document.getElementById('message-input');
+        const sendBtn = document.getElementById('send-btn');
+        const statusText = document.getElementById('status-text');
+        const ledSd = document.getElementById('led-sd');
+        const ledRd = document.getElementById('led-rd');
+
+        let currentEra = "1990"; // "1990" veya "2040"
+        let chatHistory = [];
+        let soundEnabled = true;
+        let lastBotReply = "";
+
+        // Döneme Göre Ses Sentezleyici (1990: Kare Dalga Bip | 2040: Yumuşak Synth)
+        function playSound(type = 'send') {
+            if (!soundEnabled) return;
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+
+                if (currentEra === "1990") {
+                    osc.type = 'square';
+                    osc.frequency.value = type === 'send' ? 650 : (type === 'warp' ? 1200 : 1050);
+                    gain.gain.value = 0.04;
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start();
+                    setTimeout(() => osc.stop(), 65);
+                } else {
+                    osc.type = 'sine';
+                    const startFreq = type === 'send' ? 440 : (type === 'warp' ? 300 : 880);
+                    const endFreq = type === 'send' ? 880 : (type === 'warp' ? 1400 : 520);
+                    osc.frequency.setValueAtTime(startFreq, ctx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(endFreq, ctx.currentTime + 0.18);
+                    gain.gain.setValueAtTime(0.08, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.18);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start();
+                    setTimeout(() => osc.stop(), 190);
+                }
+            } catch (e) {}
+        }
+
+        // 1993 <-> 2040 Dönüşüm Fonksiyonu
+        function toggleEra() {
+            const body = document.body;
+            const btn = document.getElementById('modernize-btn');
+
+            if (currentEra === "1990") {
+                currentEra = "2040";
+                body.classList.add('era-2040');
+                document.title = "QNC-9 Neural Link — 2040 Quantum OS";
+                document.getElementById('era-indicator').textContent = "🌌 AKTİF ZAMAN DİLİMİ: 2040 (QUANTUM NEURAL OS v9.4)";
+                btn.innerHTML = "📼 RETROYA DÖN (1993 MODU)";
+
+                document.getElementById('window-title').textContent = "QNC-9 // NÖRAL BİLİNÇ ARAYÜZÜ [ARES-4 NODE]";
+                document.getElementById('connection-label').innerHTML = "BAĞLANTI: <b>KUANTUM DOLANIKLIK @ 12.4 Tbps (0.001ms)</b>";
+                document.getElementById('led1-txt').textContent = "QPU";
+                document.getElementById('led2-txt').textContent = "RX-Q";
+                document.getElementById('led3-txt').textContent = "TX-Q";
+                document.getElementById('led4-txt').textContent = "SYNC";
+                document.getElementById('prompt-label').textContent = "NEURAL://>";
+                messageInput.placeholder = "Nöral ağa düşünce veya komut iletin...";
+                sendBtn.textContent = "İlet";
+                document.getElementById('protocol-text').textContent = "Q-ENC / NEURAL-V4";
+                statusText.textContent = "Kuantum senkronizasyonu tamamlandı. 2040 çekirdeği çevrimiçi.";
+
+                document.getElementById('icon1-gfx').textContent = "QN";
+                document.getElementById('icon1-lbl').textContent = "Nöral Çekirdek";
+                document.getElementById('icon2-gfx').textContent = "◈";
+                document.getElementById('icon2-lbl').textContent = "Holo-Uzay";
+                document.getElementById('icon3-gfx').textContent = "⏳";
+                document.getElementById('icon3-lbl').textContent = "1993 Arşivi";
+
+                chatBox.innerHTML = `<div class="message msg-system">[ZAMAN KAYMASI TAMAMLANDI -> YIL 2040]
+Kuantum Nöral Çekirdek (QNC-9) uyandırıldı.
+Mars Yörünge İstasyonu rölesi üzerinden bağlantı kuruldu. Nöral akışa hazır...
+------------------------------------------------------------------</div>`;
+            } else {
+                currentEra = "1990";
+                body.classList.remove('era-2040');
+                document.title = "Microsoft Windows 3.1 - BBS Terminal v1.0";
+                document.getElementById('era-indicator').textContent = "🕰️ AKTİF ZAMAN DİLİMİ: 1993 (MS-DOS / WINDOWS 3.1)";
+                btn.innerHTML = "🚀 MODERNLEŞTİR (2040 MODUNA GEÇ)";
+
+                document.getElementById('window-title').textContent = "Terminal - [BBS_SYSOP.TRM]";
+                document.getElementById('connection-label').innerHTML = "BAĞLANTI: <b>COM2 @ 56,000 BPS (V.90)</b>";
+                document.getElementById('led1-txt').textContent = "PWR";
+                document.getElementById('led2-txt').textContent = "RD";
+                document.getElementById('led3-txt').textContent = "SD";
+                document.getElementById('led4-txt').textContent = "CD";
+                document.getElementById('prompt-label').textContent = "C:\\BBS>";
+                messageInput.placeholder = "Mesajınızı yazıp ENTER tuşuna basın...";
+                sendBtn.textContent = "Gönder";
+                document.getElementById('protocol-text').textContent = "ANSI / VT100";
+                statusText.textContent = "Hazır. Hat temiz.";
+
+                document.getElementById('icon1-gfx').textContent = "MS";
+                document.getElementById('icon1-lbl').textContent = "Program Yön.";
+                document.getElementById('icon2-gfx').textContent = "C:\\";
+                document.getElementById('icon2-lbl').textContent = "MS-DOS";
+                document.getElementById('icon3-gfx').textContent = "⚡";
+                document.getElementById('icon3-lbl').textContent = "Zaman Kapısı";
+
+                chatBox.innerHTML = `<div class="message msg-system">ATDT 0212-555-1994
+CONNECT 56000/ARQ/V90/LAPM/V42BIS
+
+*** İSTANBUL YERALTI BBS SİSTEMİNE HOŞ GELDİNİZ ***
+Sistem Operatörü (SysOp) bağlantısı aktif. Komutunuzu girin...
+------------------------------------------------------------------</div>`;
+            }
+
+            chatHistory = [];
+            playSound('warp');
+            messageInput.focus();
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('sound-status').textContent = soundEnabled ? "AÇIK" : "KAPALI";
+            if (soundEnabled) playSound('receive');
+        }
+
+        setInterval(() => {
+            const now = new Date();
+            document.getElementById('clock').textContent = now.toTimeString().split(' ')[0];
+        }, 1000);
+
+        messageInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendMessage();
+        });
+
+        function appendMessage(sender, text, timeStr = "") {
+            const div = document.createElement('div');
+            div.className = 'message';
+            const timeTag = timeStr ? `<span class="timestamp">[${timeStr}]</span> ` : '';
+
+            const userPrefix = currentEra === "2040" ? "NÖRAL_KULLANICI://" : "C:\\KULLANICI>";
+            const botPrefix = currentEra === "2040" ? "[QNC-9]:" : "[SYSOP]:";
+
+            if (sender === 'user') {
+                div.innerHTML = `${timeTag}<span class="msg-user"><b>${escapeHtml(userPrefix)}</b> ${escapeHtml(text)}</span>`;
+            } else if (sender === 'bot') {
+                div.innerHTML = `${timeTag}<span class="msg-bot"><b>${botPrefix}</b> ${escapeHtml(text)}</span>`;
+            } else {
+                div.innerHTML = `<span class="msg-system">${escapeHtml(text)}</span>`;
+            }
+
+            chatBox.appendChild(div);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        async function sendMessage() {
+            const text = messageInput.value.trim();
+            if (!text) return;
+
+            const nowTime = new Date().toTimeString().split(' ')[0];
+            appendMessage('user', text, nowTime);
+            messageInput.value = '';
+            messageInput.disabled = true;
+            sendBtn.disabled = true;
+
+            ledSd.classList.add('on');
+            statusText.textContent = currentEra === "2040"
+                ? "Kuantum paketleri QPU çekirdeğine iletiliyor..."
+                : "Veri paketleri gönderiliyor (56k)...";
+            playSound('send');
+
+            const loadingId = 'loading-' + Date.now();
+            const loadingDiv = document.createElement('div');
+            loadingDiv.id = loadingId;
+            loadingDiv.className = 'message msg-system';
+            loadingDiv.innerHTML = currentEra === "2040"
+                ? 'Nöral sentez işleniyor... <span class="cursor-blink">◈</span>'
+                : 'Ana bilgisayardan yanıt bekleniyor... <span class="cursor-blink">█</span>';
+            chatBox.appendChild(loadingDiv);
+            chatBox.scrollTop = chatBox.scrollHeight;
+
+            try {
+                const response = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        message: text,
+                        history: chatHistory,
+                        era: currentEra
+                    })
+                });
+
+                ledSd.classList.remove('on');
+                ledRd.classList.add('on');
+
+                if (!response.ok) throw new Error(`HTTP Hatası: ${response.status}`);
+
+                const data = await response.json();
+                document.getElementById(loadingId)?.remove();
+
+                const replyTime = data.timestamp ? data.timestamp.split(' ')[1] : new Date().toTimeString().split(' ')[0];
+                appendMessage('bot', data.reply, replyTime);
+                lastBotReply = data.reply;
+
+                chatHistory.push({ role: 'user', content: text });
+                chatHistory.push({ role: 'assistant', content: data.reply });
+
+                playSound('receive');
+                statusText.textContent = currentEra === "2040"
+                    ? "Nöral aktarım tamamlandı."
+                    : "Veri alımı tamamlandı. Hazır.";
+
+            } catch (error) {
+                document.getElementById(loadingId)?.remove();
+                appendMessage('system', `[HATA]: Bağlantı kesildi! (${error.message})`);
+                statusText.textContent = "Hata: Sunucuya ulaşılamıyor.";
+            } finally {
+                setTimeout(() => {
+                    ledSd.classList.remove('on');
+                    ledRd.classList.remove('on');
+                }, 300);
+                messageInput.disabled = false;
+                sendBtn.disabled = false;
+                messageInput.focus();
+            }
+        }
+
+        function clearChat() {
+            chatBox.innerHTML = currentEra === "2040"
+                ? '<div class="message msg-system">[NÖRAL ÖNBELLEK TEMİZLENDİ]\n------------------------------------------------------------------</div>'
+                : '<div class="message msg-system">CLS - Ekran temizlendi. Komut bekleniyor...\n------------------------------------------------------------------</div>';
+            chatHistory = [];
+        }
+
+        function copyLastReply() {
+            if (!lastBotReply) return;
+            navigator.clipboard.writeText(lastBotReply);
+            statusText.textContent = "Son yanıt panoya kopyalandı.";
+        }
+
+        function toggleMinimize() {
+            document.getElementById('terminal-window').style.display = 'none';
+        }
+
+        function restoreWindow() {
+            document.getElementById('terminal-window').style.display = 'flex';
+            messageInput.focus();
+        }
+    </script>
+</body>
+</html>
